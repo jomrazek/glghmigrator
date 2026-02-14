@@ -46,4 +46,8 @@
         <appender-ref ref="DEBUG-FILE" />
         <appender-ref ref="STDOUT" />
     </root>
+
+
+    <logger name="org.eclipse.jgit" level="WARN"/>
+
 </configuration>

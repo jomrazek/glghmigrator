@@ -28,10 +28,10 @@ public final class Migrator {
 
     private static final Logger log = LoggerFactory.getLogger(Migrator.class);
 
-    public void migrate(Gitlab gitlab, Github github, int numThreads) {
+    public List<Repository> migrate(Gitlab gitlab, Github github, int numThreads) {
         log.info("Migration started");
         try {
-            projects.addAll(gitlab.getGLProjects(gitlab.getGroupId()));
+            projects.addAll(gitlab.getGLProjects(gitlab.getGroupId()));//.stream().filter(project -> project.getId() == 107812).collect(Collectors.toList()));
             ExecutorService executorService = Executors.newFixedThreadPool(numThreads);
             for (int i = 0; i < numThreads; i++) {
                 executorService.submit(new MigrationWorker(gitlab, github, false));
@@ -44,24 +44,25 @@ public final class Migrator {
 
             cleanup();
 
+            log.info("Migrated projects: {}", migratedRepos.size());
             migratedRepos.forEach(repo -> {
-                if(repo.getGhRepo() == null) {
-                    log.error("GHRepo is null for repository: {}", repo.getGlRepo().getHttpUrlToRepo());
+                if (repo.getGhRepo() == null) {
+                    log.info("GHRepo is null for repository: {}", repo.getGlRepo().getHttpUrlToRepo());
                 }
             });
 
 
             migratedRepos.stream().forEach(repo -> {
-                log.error("Repo id {}", repo.getId());
-                log.error("GL: {}", repo.getGlRepo().getHttpUrlToRepo());
-                log.error("GH: {}", repo.getGhRepo().getHtmlUrl().toString());
+                log.info("Repo id {}", repo.getId());
+                log.info("GL: {}", repo.getGlRepo().getHttpUrlToRepo());
+                log.info("GH: {}", repo.getGhRepo().getHtmlUrl().toString());
             });
         } catch (Exception e) {
             log.error(e.getMessage(), e);
         }
 
         log.info("Migration end.");
-
+        return migratedRepos;
     }
 
     private void processLongCloneProjects(Gitlab gitlab, Github github) throws InterruptedException {
@@ -72,7 +73,7 @@ public final class Migrator {
         });
 
         if (!projects.isEmpty()) {
-            log.error("Projects are not empty");
+            log.error("Projects are not empty after migration");
         } else {
             projects.addAll(longCloneProjects);
         }
@@ -95,11 +96,10 @@ public final class Migrator {
      *
      * @return
      */
-    public static Project getAndRemove() {
+    public static Project getAndRemoveProject() {
         synchronized (projects) {
             try {
                 Project project = projects.remove(0);
-                addRepoToMigratedRepos(project,null,true);
                 processedProjectsCounter.incrementAndGet();
                 log.info("Processing project: {}", processedProjectsCounter.get());
                 return project;
@@ -118,22 +118,9 @@ public final class Migrator {
         }
     }
 
-    public static void addRepoToMigratedRepos(Project project, GHRepository ghRepo, boolean GLadd) {
-        if (GLadd) {
-            synchronized (migratedRepos) {
-                migratedRepos.add(new Repository(project));
-            }
-        }else {
-            log.warn("adding gh repo for project: {} - {}", project.getHttpUrlToRepo(), ghRepo.getHtmlUrl().toString());
-            synchronized (migratedRepos) {
-                Repository repo = migratedRepos.stream().filter(r -> (r.getId() == project.getId())).collect(Collectors.collectingAndThen(Collectors.toList(), list -> {
-                    if (list.size() > 1) {
-                        throw new RuntimeException("More than one repository found for project: " + project.getId());
-                    }
-                    return list.get(0);
-                }));
-                repo.setGhRepo(ghRepo);
-            }
+    public static void addRepoToMigratedRepos(Project project, GHRepository ghRepo) {
+        synchronized (migratedRepos) {
+            migratedRepos.add(new Repository(project, ghRepo));
         }
     }
 }

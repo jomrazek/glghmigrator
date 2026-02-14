@@ -1,6 +1,5 @@
 package org.jboss.pnc.glghmigrator;
 
-import org.gitlab4j.api.GitLabApi;
 import org.gitlab4j.api.models.Project;
 import org.jboss.pnc.glghmigrator.gh.Github;
 import org.jboss.pnc.glghmigrator.gl.Gitlab;
@@ -9,7 +8,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 
-import static org.jboss.pnc.glghmigrator.Migrator.getAndRemove;
+import static org.jboss.pnc.glghmigrator.Migrator.getAndRemoveProject;
 
 public class MigrationWorker implements Runnable {
 
@@ -34,7 +33,7 @@ public class MigrationWorker implements Runnable {
         while (!Thread.currentThread().isInterrupted()) {
 
             try {
-                Project project = getAndRemove();
+                Project project = getAndRemoveProject();
                 if (project == null) {
                     break;
                 }

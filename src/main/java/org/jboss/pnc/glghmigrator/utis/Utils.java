@@ -3,9 +3,8 @@ package org.jboss.pnc.glghmigrator.utis;
 import org.apache.commons.io.FileUtils;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
-import org.eclipse.jgit.transport.TransportHttp;
+import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider;
 import org.gitlab4j.api.models.Project;
-import org.kohsuke.github.GHRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -54,18 +53,17 @@ public class Utils {
         return null;
     }
 
-    public Git cloneGHWithGitProcess(GHRepository repository,String folderName) {
-        Process process = startCloningProcess(repository.getHtmlUrl().toString(),folderName);
-        boolean finished = false;
-        try {
-                finished = process.waitFor(3, TimeUnit.HOURS);
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
-        }
-        if (!finished) {
-            process.destroyForcibly();
+    public Git cloneGHWithGitProcess(String url,String folderName,String ghUserName, String ghToken, int failrate) {
+        if (failrate < 6) {
+            log.info("Cloning: {}", url);
+            try {
+                return cloneWithJgit(url, folderName, ghUserName, ghToken);
+            } catch (GitAPIException e) {
+                log.error(e.getMessage());
+                cloneGHWithGitProcess(url, folderName, ghUserName, ghToken, failrate + 1);
+            }
         } else {
-            return loadGitRepo(folderName);
+            log.error("Cannot clone repo: {}, retried {} times", url, failrate);
         }
         return null;
     }
@@ -81,11 +79,11 @@ public class Utils {
     }
 
     private Process startCloningProcess(String repoUrl, String folderName) {
+        log.debug("Starting clone process: {}", repoUrl);
         Process process = null;
         try {
-            process = new ProcessBuilder("git", "clone", "--mirror", repoUrl, folderName)
-                    .redirectOutput(ProcessBuilder.Redirect.INHERIT)
-                    .start();
+            ProcessBuilder pb = new ProcessBuilder("git", "clone", "--mirror",repoUrl, folderName);
+            process = pb.start();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -96,17 +94,12 @@ public class Utils {
     /**
      * Initial clone method with jgit
      *
-     * @param project
      * @param folderName
      * @return
      * @throws GitAPIException
      */
-    public Git cloneWithJgit(Project project, String folderName) throws GitAPIException {
-        Git git = Git.cloneRepository().setURI(project.getHttpUrlToRepo()).setDirectory(new File(folderName)).setTransportConfigCallback(transport -> {
-            if (transport instanceof TransportHttp) {
-                ((TransportHttp) transport).setTimeout(60); // 60 seconds
-            }
-        }).call();
+    public Git cloneWithJgit(String url, String folderName, String username, String token) throws GitAPIException {
+        Git git = Git.cloneRepository().setURI(url).setMirror(true).setDirectory(new File(folderName)).setCredentialsProvider(new UsernamePasswordCredentialsProvider(username,token)).call();
         return git;
     }
 

@@ -16,6 +16,12 @@ public class Repository {
         this.glRepo = project;
     }
 
+    public Repository(Project project, GHRepository ghRepo) {
+        this.id = project.getId();
+        this.glRepo = project;
+        this.ghRepo = ghRepo;
+    }
+
     @Override
     public String toString() {
         return "Repository{" +
@@ -38,7 +44,6 @@ public class Repository {
     }
 
     public void setGhRepo(GHRepository ghRepo) {
-        System.out.println("adding repo with url:" + ghRepo.getHtmlUrl().toString());
         this.ghRepo = ghRepo;
     }
 }
