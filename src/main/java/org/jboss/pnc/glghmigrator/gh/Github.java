@@ -96,7 +96,7 @@ public class Github {
                 log.info("Creating GH repository {}", ghRepoName);
                 ghRepository = org.createRepository(ghRepoName).create();
                 if (!emptyRepo) {
-                    log.debug("Running PUSH to repository: {}", ghRepoName);
+                    log.debug("Running PUSH to repository: {} - {}", ghRepoName, org.getHtmlUrl());
                     pushToGithub(clonedGit, ghRepository.getHtmlUrl());
                 }
                 Migrator.addRepoToMigratedRepos(project, ghRepository);

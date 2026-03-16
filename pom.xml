@@ -77,7 +77,7 @@
                             <manifestEntries>
                                 <Implementation-Version>${project.version}</Implementation-Version>
                             </manifestEntries>
-                            <mainClass>org.jboss.pnc.glghmigrator.Migrator</mainClass>
+                            <mainClass>org.jboss.pnc.glghmigrator.App</mainClass>
                         </transformer>
                         <transformer implementation="org.apache.maven.plugins.shade.resource.ComponentsXmlResourceTransformer" />
                         <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer" />

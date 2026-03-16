@@ -42,6 +42,16 @@ public class App {
         } if(org.equals("INT")) {
             github = new Github(ghLogin, ghToken, Constants.GH_ORG_INTERNAL);
             gitlab = new Gitlab(new GitLabApi(Constants.GL_API_URL, glToken), Constants.GL_INTERNAL_GROUPID);
+        } if(org.equals("ORG")) {
+            try{
+                int glGroup = Integer.parseInt(args[5]);
+                String ghOrg = args[6];
+                gitlab = new Gitlab(new GitLabApi(Constants.GL_API_URL, glToken), glGroup);
+                github = new Github(ghLogin, ghToken, ghOrg);
+            } catch(Exception e){
+                log.error("Wrong arguments: {}", e.getMessage());
+            }
+
         }
 
         if(github !=null && gitlab != null) {
